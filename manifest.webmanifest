@@ -1,0 +1,10 @@
+{
+  "name": "CB Office",
+  "short_name": "CB Office",
+  "description": "CB.Word dan CB.Excel ringan untuk Chromebook",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#eef2f7",
+  "theme_color": "#2563eb",
+  "icons": []
+}

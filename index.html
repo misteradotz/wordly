@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CB Office — CB.Word & CB.Excel</title>
+<meta name="description" content="Aplikasi Office ringan untuk Chromebook: CB.Word dan CB.Excel dengan mail merge, formula, dan diagram.">
+<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2563eb">
+</head>
+<body>
+<header class="titlebar">
+  <button class="brand" data-view="home" title="Beranda CB Office"><span class="logo">CB</span><span>CB Office</span></button>
+  <div class="quick">
+    <button id="btnSave" title="Simpan (Ctrl+S)">💾</button>
+    <button id="btnUndo" title="Urungkan (Ctrl+Z)">↶</button>
+    <button id="btnRedo" title="Ulangi (Ctrl+Y)">↷</button>
+  </div>
+  <div class="doc-title"><input id="docTitle" value="Dokumen tanpa judul" aria-label="Nama dokumen"></div>
+  <div class="title-actions">
+    <button id="btnTheme" title="Tema terang/gelap">◐</button>
+    <button id="btnRibbon" title="Lipat ribbon">⌃</button>
+    <button class="primary" id="btnShare">Bagikan</button>
+  </div>
+</header>
+
+<nav class="module-tabs" aria-label="Modul">
+  <button data-view="home">Beranda</button>
+  <button data-view="word" class="active">CB.Word</button>
+  <button data-view="excel">CB.Excel</button>
+  <button data-view="merge">Mail Merge</button>
+</nav>
+
+<section id="view-home" class="view home-view">
+  <div class="hero">
+    <p class="eyebrow">Office ringan untuk Chromebook</p>
+    <h1>CB.Word & CB.Excel dalam satu aplikasi</h1>
+    <p>Buat dokumen, hitung data dengan formula, buat diagram, lalu gabungkan surat untuk banyak penerima. Dirancang ringan untuk layar 11,6 inci dan spesifikasi hemat.</p>
+    <div class="hero-actions">
+      <button class="big-card word-card" data-view="word"><strong>W</strong><span>CB.Word</span><small>Dokumen, tabel, gambar, mail merge</small></button>
+      <button class="big-card excel-card" data-view="excel"><strong>X</strong><span>CB.Excel</span><small>Formula, data, diagram</small></button>
+    </div>
+  </div>
+  <div class="home-grid">
+    <article><h2>Template cepat</h2><button data-template="surat">Surat undangan</button><button data-template="sertifikat">Sertifikat</button><button data-template="nilai">Data nilai + diagram</button></article>
+    <article><h2>Terakhir disimpan</h2><p id="lastSaved">Belum ada simpanan lokal.</p><button id="btnRestore">Pulihkan simpanan</button></article>
+    <article><h2>Shortcut utama</h2><p>Ctrl+S simpan · Ctrl+B tebal · Ctrl+F cari · Alt+H ribbon Beranda · F2 edit sel Excel</p></article>
+  </div>
+</section>
+
+<section id="view-word" class="view active">
+  <div class="ribbon" id="wordRibbon">
+    <div class="ribbon-tabs" role="tablist">
+      <button class="active" data-ribbon="home">Beranda</button><button data-ribbon="insert">Sisipkan</button><button data-ribbon="layout">Tata Letak</button><button data-ribbon="mailings">Mailings</button><button data-ribbon="review">Tinjau</button>
+    </div>
+    <div class="ribbon-panel active" data-panel="home">
+      <div class="group"><label>Font <select id="fontName"><option>Calibri</option><option>Arial</option><option>Georgia</option><option>Verdana</option></select></label><label>Ukuran <select id="fontSize"><option>11</option><option>12</option><option selected>14</option><option>16</option><option>18</option><option>24</option></select></label></div>
+      <div class="group buttons"><button data-cmd="bold" title="Tebal Ctrl+B"><b>B</b></button><button data-cmd="italic" title="Miring Ctrl+I"><i>I</i></button><button data-cmd="underline" title="Garis bawah Ctrl+U"><u>U</u></button><input type="color" id="fontColor" title="Warna teks"></div>
+      <div class="group buttons"><button data-cmd="justifyLeft">☰←</button><button data-cmd="justifyCenter">☰</button><button data-cmd="justifyRight">→☰</button><button data-cmd="justifyFull">▦</button></div>
+      <div class="group buttons"><button data-cmd="insertUnorderedList">• Daftar</button><button data-cmd="insertOrderedList">1. Daftar</button></div>
+      <div class="group"><label>Style <select id="styleSelect"><option value="p">Normal</option><option value="h1">Judul 1</option><option value="h2">Judul 2</option><option value="h3">Judul 3</option><option value="blockquote">Kutipan</option></select></label></div>
+    </div>
+    <div class="ribbon-panel" data-panel="insert">
+      <div class="group buttons"><button id="btnTable">Tabel</button><button id="btnImage">Gambar</button><input type="file" id="imageInput" accept="image/*" hidden><button id="btnLink">Tautan</button><button id="btnPageBreak">Halaman baru</button></div>
+      <div class="group buttons"><button id="btnHeader">Header</button><button id="btnFooter">Footer</button><button id="btnPageNumber">Nomor halaman</button></div>
+    </div>
+    <div class="ribbon-panel" data-panel="layout">
+      <div class="group"><label>Kertas <select id="paperSize"><option>A4</option><option>F4</option><option>Letter</option></select></label><label>Orientasi <select id="orientation"><option>Portrait</option><option>Landscape</option></select></label><label>Margin <select id="marginSize"><option>Normal</option><option>Sempit</option><option>Lebar</option></select></label></div>
+    </div>
+    <div class="ribbon-panel" data-panel="mailings">
+      <div class="group buttons"><button data-view="merge">Buka Mail Merge</button><button data-field="Nama">Sisip {{Nama}}</button><button data-field="Kelas">Sisip {{Kelas}}</button><button data-field="Nilai">Sisip {{Nilai}}</button></div>
+    </div>
+    <div class="ribbon-panel" data-panel="review">
+      <div class="group buttons"><button id="btnFind">Cari</button><button id="btnReplace">Ganti</button><button id="btnWordCount">Hitung kata</button><button id="btnPrint">Cetak / PDF</button><button id="btnDownloadDoc">Unduh dokumen</button></div>
+    </div>
+  </div>
+  <main class="word-workspace">
+    <div class="ruler">1&nbsp;&nbsp;&nbsp;2&nbsp;&nbsp;&nbsp;3&nbsp;&nbsp;&nbsp;4&nbsp;&nbsp;&nbsp;5&nbsp;&nbsp;&nbsp;6&nbsp;&nbsp;&nbsp;7&nbsp;&nbsp;&nbsp;8&nbsp;&nbsp;&nbsp;9&nbsp;&nbsp;&nbsp;10&nbsp;&nbsp;&nbsp;11&nbsp;&nbsp;&nbsp;12&nbsp;&nbsp;&nbsp;13&nbsp;&nbsp;&nbsp;14&nbsp;&nbsp;&nbsp;15</div>
+    <article id="editor" class="page" contenteditable="true" spellcheck="true" aria-label="Editor CB.Word">
+      <h1>Surat Undangan</h1>
+      <p>Kepada Yth.</p>
+      <p><strong>{{Nama}}</strong><br>Kelas {{Kelas}}</p>
+      <p>Dengan hormat, kami mengundang Anda untuk menghadiri kegiatan sekolah. Nilai terakhir Anda adalah <strong>{{Nilai}}</strong>.</p>
+      <p>Terima kasih atas perhatian dan kehadiran Anda.</p>
+      <p>Hormat kami,<br><br><strong>Panitia Kegiatan</strong></p>
+    </article>
+  </main>
+</section>
+
+<section id="view-excel" class="view">
+  <div class="ribbon">
+    <div class="ribbon-tabs"><button class="active">Beranda</button><button data-excel-action="chart">Sisipkan Diagram</button><button data-excel-action="sort">Urutkan</button><button data-excel-action="filter">Filter</button><button data-excel-action="csv">Data CSV</button></div>
+    <div class="ribbon-panel active excel-tools">
+      <div class="group buttons"><button id="btnBoldCell"><b>B</b></button><button id="btnItalicCell"><i>I</i></button><input type="color" id="cellColor" title="Warna isi sel"><button id="btnMergeCells">Gabung sel</button><button id="btnFreeze">Bekukan baris</button></div>
+      <div class="group buttons"><button data-formula="SUM">Σ SUM</button><button data-formula="AVERAGE">AVERAGE</button><button data-formula="IF">IF</button><button id="btnChart">Diagram batang</button><button id="btnDownloadCsv">Unduh CSV</button><label class="file-btn">Buka CSV<input type="file" id="csvInput" accept=".csv,text/csv" hidden></label></div>
+    </div>
+  </div>
+  <div class="formula-bar"><input id="nameBox" value="A1" aria-label="Name box"><span>fx</span><input id="formulaInput" aria-label="Formula bar" placeholder="Ketik nilai atau formula, contoh =SUM(C2:C6)"></div>
+  <main class="excel-workspace">
+    <div class="grid-wrap"><table id="sheet" aria-label="CB.Excel sheet"></table></div>
+    <aside class="chart-panel"><h2>Diagram</h2><canvas id="chart" width="520" height="300"></canvas><p id="chartHint">Diagram membaca nama di kolom A dan nilai di kolom C.</p></aside>
+  </main>
+  <div class="sheet-tabs"><button class="active">Nilai</button><button id="btnAddSheet">+ Sheet</button></div>
+</section>
+
+<section id="view-merge" class="view merge-view">
+  <div class="merge-head"><div><p class="eyebrow">CB.Word + CB.Excel</p><h1>Mail Merge</h1><p>Data penerima diambil dari sheet CB.Excel. Field di dokumen memakai format <code>{{Nama}}</code>.</p></div><button class="primary" id="btnGenerateMerge">Buat semua dokumen</button></div>
+  <div class="merge-grid">
+    <article><h2>1. Field tersedia</h2><div id="mergeFields"></div><p>Klik field untuk menyisipkan ke dokumen.</p></article>
+    <article><h2>2. Pratinjau penerima</h2><div class="merge-nav"><button id="mergePrev">← Sebelumnya</button><strong id="mergeCounter">1 / 1</strong><button id="mergeNext">Berikutnya →</button></div><div id="mergePreview" class="merge-preview"></div></article>
+    <article><h2>3. Hasil gabungan</h2><div id="mergeResult" class="merge-result">Belum dibuat.</div><button id="btnDownloadMerge">Unduh hasil gabungan</button><button id="btnPrintMerge">Cetak / PDF hasil</button></article>
+  </div>
+</section>
+
+<footer class="statusbar"><span id="statusText">Siap</span><span id="wordStatus">0 kata</span><span>CB Office prototipe</span><label>Zoom <input type="range" id="zoom" min="70" max="140" value="100"></label></footer>
+<script src="app.js"></script>
+</body>
+</html>
