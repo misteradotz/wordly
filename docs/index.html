@@ -275,7 +275,8 @@ body.ruler-dragging *{cursor:ew-resize!important}
   box-shadow:0 2px 10px rgba(0,0,0,.22),0 0 0 1px rgba(0,0,0,.05);transform-origin:top left;
   padding:var(--m-top) var(--m-right) var(--m-bottom) var(--m-left);display:flex;flex-direction:column}
 #page.bordered{outline:1.5px solid #404040;outline-offset:-38px}
-#watermark{position:absolute;inset:0;display:none;place-items:center;pointer-events:none!important;overflow:hidden;contain:paint;z-index:0;user-select:none;-webkit-user-select:none}
+#watermark{position:absolute;inset:0;max-width:100%;max-height:100%;display:none;place-items:center;pointer-events:none!important;overflow:hidden;contain:paint;clip-path:inset(0);z-index:0;user-select:none;-webkit-user-select:none}
+#titlebar,#docTabs,#tabs,#ribbon{pointer-events:auto}
 #watermark span{font-size:92px;font-weight:700;color:rgba(120,120,120,.16);transform:rotate(-38deg);white-space:nowrap;letter-spacing:4px;pointer-events:none!important;user-select:none;-webkit-user-select:none}
 #page.gridlines{background-image:linear-gradient(rgba(24,90,189,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(24,90,189,.09) 1px,transparent 1px);background-size:37.8px 37.8px}
 .hf{display:none;font-size:10.5pt;color:#595959;min-height:22px;outline:none;position:relative;z-index:1}
@@ -668,7 +669,7 @@ body.paginated #page{background:transparent!important;box-shadow:none;padding:0;
 body.draft-view .cb-sheet{box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 #page.bordered .cb-sheet{outline:1.5px solid #404040;outline-offset:-38px}
 #page.gridlines .cb-sheet{background-image:linear-gradient(rgba(24,90,189,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(24,90,189,.09) 1px,transparent 1px);background-size:37.8px 37.8px}
-.cb-sheet .cb-wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none!important;overflow:hidden;contain:paint;user-select:none;-webkit-user-select:none}
+.cb-sheet .cb-wm{position:absolute;inset:0;max-width:100%;max-height:100%;display:grid;place-items:center;pointer-events:none!important;overflow:hidden;contain:paint;clip-path:inset(0);user-select:none;-webkit-user-select:none}
 .cb-sheet .cb-wm span{font-size:92px;font-weight:700;color:rgba(120,120,120,.16);transform:rotate(-38deg);white-space:nowrap;letter-spacing:4px;pointer-events:none!important;user-select:none;-webkit-user-select:none}
 .cb-hf-clone{position:absolute;font-size:10.5pt;color:#595959;z-index:2;cursor:text;min-height:22px;pointer-events:auto}
 .cb-hf-clone.cb-footer-clone{text-align:center}
@@ -1432,7 +1433,9 @@ body.side-pages #canvas{scroll-behavior:auto}
       <div id="pageScaler">
         <div id="page">
           <div id="sheets" aria-hidden="true"></div>
-          <div id="watermark" aria-hidden="true"><span id="watermarkText"></span></div>
+          <!-- Tanpa elemen watermark di dokumen awal: overlay tanda air
+               hanya dibuat saat pengguna memilihnya lewat Design > Watermark,
+               dan dihapus total dari DOM saat tidak dipakai. -->
           <div id="header" class="hf" contenteditable="true" data-ph="Header — ketik di sini" aria-label="Header"></div>
           <div id="editor" contenteditable="true" spellcheck="true" lang="id" role="textbox" aria-multiline="true" aria-label="Dokumen — ketuk untuk mengetik"></div>
           <div id="footer" class="hf" contenteditable="true" data-ph="Footer — ketik di sini" aria-label="Footer"></div>
@@ -2125,13 +2128,29 @@ function cleanWatermark(v){
 }
 function currentWatermark(){
   var wm=$("#watermark");
-  if(!wm||wm.style.display!=="grid")return "";
-  return cleanWatermark($("#watermarkText").textContent);
+  if(!wm)return "";
+  var t=wm.querySelector("#watermarkText");
+  return cleanWatermark(t?t.textContent:"");
 }
 function setWatermark(v){
   v=cleanWatermark(v);
-  $("#watermarkText").textContent=v;
-  $("#watermark").style.display=v?"grid":"none";
+  var wm=$("#watermark");
+  if(!v){
+    /* Hapus total dari DOM: tidak ada overlay tersembunyi yang bisa
+       menutupi halaman atau memblokir klik ribbon. */
+    if(wm&&wm.parentNode)wm.parentNode.removeChild(wm);
+    return "";
+  }
+  if(!wm){
+    wm=document.createElement("div");
+    wm.id="watermark";wm.setAttribute("aria-hidden","true");
+    var sp=document.createElement("span");sp.id="watermarkText";
+    wm.appendChild(sp);
+    /* Selalu di dalam halaman, sebelum header/editor. */
+    page.insertBefore(wm,headerEl);
+  }
+  wm.querySelector("#watermarkText").textContent=v;
+  wm.style.display="grid";
   return v;
 }
 
@@ -2359,10 +2378,23 @@ function applyDoc(d){
   docTitle.value=d.title||"Dokumen1";
   editor.innerHTML=d.html||"<p><br></p>";
   headerEl.innerHTML=d.header||"";footerEl.innerHTML=d.footer||"";
+  /* Buang sisa overlay watermark dari simpanan lama/rusak yang mungkin
+     ikut tersimpan di dalam HTML dokumen: tanda air hanya boleh muncul
+     lewat Design > Watermark, tidak pernah sebagai teks/kode di halaman. */
+  [editor,headerEl,footerEl].forEach(function(root){
+    root.querySelectorAll("#watermark,#watermarkText,.cb-wm").forEach(function(n){
+      if(n.parentNode)n.parentNode.removeChild(n);});
+  });
   page.classList.toggle("show-hf",!!d.showHF);
   state.zoom=d.zoom||1;
   if(d.margins)setMargins(d.margins.t,d.margins.b,d.margins.l,d.margins.r);
   state.pageW=d.pageW||794;state.pageH=d.pageH||1123;state.landscape=!!d.landscape;
+  /* Ukuran rusak dari simpanan lama (lebar>tinggi tapi bukan lanskap)
+     dikembalikan ke potret agar halaman tidak melebar sendiri. */
+  if(!state.landscape&&state.pageW>state.pageH){
+    var swapW=state.pageW;state.pageW=state.pageH;state.pageH=swapW;
+    d.pageW=state.pageW;d.pageH=state.pageH;
+  }
   var rs=document.documentElement.style;
   rs.setProperty("--page-w",state.pageW+"px");rs.setProperty("--page-h",state.pageH+"px");
   page.style.width=state.pageW+"px";page.style.minHeight=state.pageH+"px";
