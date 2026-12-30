@@ -479,6 +479,12 @@ body.dark .bs-list button svg{color:#8ab8f0}
 .print-settings label{flex:0 0 150px;font-size:13px;color:var(--ink-2)}
 .print-settings select,.print-settings input[type=text],.print-settings input[type=number]{
   flex:1;min-width:0;height:36px;padding:0 9px;font-size:13.5px}
+.print-settings .pr-printer-btn{flex:1;min-width:0;height:36px;padding:0 10px;display:flex;align-items:center;gap:8px;white-space:nowrap;
+  font-size:13.5px;text-align:left;border:1px solid var(--line);border-radius:4px;background:var(--menu-bg);color:inherit;cursor:pointer}
+.print-settings .pr-printer-btn:hover{border-color:var(--blue);background:var(--hover)}
+.print-settings .pr-printer-btn:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.print-settings .pr-printer-btn svg{width:18px;height:18px;color:var(--blue);flex:0 0 auto}
+.print-settings .pr-printer-btn .pr-printer-hint{margin-left:auto;font-size:12px;color:var(--ink-2);white-space:nowrap}
 .print-settings .pr-note{font-size:12px;color:var(--ink-2);line-height:1.5;margin:-4px 0 14px 160px}
 @media (max-width:640px){.print-settings label{flex-basis:118px}.print-settings .pr-note{margin-left:128px}}
 .print-preview-wrap{flex:0 1 auto}
@@ -1971,7 +1977,7 @@ body.side-pages #canvas{scroll-behavior:auto}
       </div>
     </section>
     <section class="bs-sec" data-sec="print" style="max-width:1020px">
-      <h2>Cetak</h2><p class="sub">Atur salinan, rentang halaman, dan pilihan cetak.</p>
+      <h2>Cetak</h2><p class="sub">Atur salinan, rentang halaman, dan pilihan cetak, lalu klik <b>Printer sistem</b> sekali untuk membuka dialog cetak ChromeOS.</p>
       <div class="print-flex">
         <div class="print-settings">
           <div class="pr-row">
@@ -1979,11 +1985,12 @@ body.side-pages #canvas{scroll-behavior:auto}
             <label for="prCopies" style="flex:0 0 auto">Salinan</label>
             <input type="number" id="prCopies" min="1" max="99" value="1" style="flex:0 0 76px">
           </div>
-          <div class="pr-row"><label for="prPrinter">Printer</label>
-            <select id="prPrinter">
-              <option value="system">Printer sistem</option>
-            </select></div>
-          
+          <div class="pr-row"><label>Printer</label>
+            <button type="button" id="prPrinter" class="pr-printer-btn" data-action="do-print"
+              title="Satu klik membuka dialog cetak ChromeOS — pilih printer (mis. Epson L3210) atau Simpan sebagai PDF di sana"
+              aria-label="Printer sistem — satu klik membuka dialog cetak ChromeOS"><svg aria-hidden="true"><use href="#i-print"/></svg><span>Printer sistem</span><span class="pr-printer-hint">Klik sekali ›</span></button></div>
+          <p class="pr-note">Satu klik langsung membuka dialog cetak ChromeOS. Daftar printer (mis. Epson L3210) dan pilihan Simpan sebagai PDF ada di dialog itu.</p>
+
           <div class="pr-row"><label for="prRange">Rentang halaman</label>
             <select id="prRange">
               <option value="all">Semua halaman</option>
@@ -4159,7 +4166,7 @@ document.addEventListener("keydown",function(e){
   else if(key==="+"||key==="="&&e.shiftKey){e.preventDefault();setZoom(state.zoom+0.1)}
   else if(key==="-"||key==="_"){e.preventDefault();setZoom(state.zoom-0.1)}
   else if(key==="0"){e.preventDefault();setZoom(1)}
-  else if(key==="p"){e.preventDefault();openBackstage("print")}
+  else if(key==="p"){e.preventDefault();if(!e.repeat)doPrint()}
   else if(key==="f"){e.preventDefault();ACTIONS.find()}
   else if(key==="h"){e.preventDefault();ACTIONS.replace()}
   else if(key==="k"){e.preventDefault();ACTIONS.link()}
@@ -5936,10 +5943,16 @@ function refreshPrint(){
   $("#prCustomRow").style.display=printOpts.range==="custom"?"":"none";
   renderPrintPreview();
 }
+var printInFlight=false;
 function doPrint(){
+  /* Satu klik / Ctrl+P langsung membuka dialog cetak sistem (ChromeOS):
+     lembar cetak dibangun sinkron lalu window.print() dipanggil saat itu
+     juga, tanpa jeda dan tanpa klik kedua. Penjaga printInFlight mencegah
+     klik ganda membuka dialog dua kali. */
+  if(printInFlight)return;
   refreshPrint();
   var built=buildPrintSheets(true);
-  if(built.error){toast(built.error);renderPrintPreview();return}
+  if(built.error){toast(built.error);openBackstage("print");renderPrintPreview();return}
   var root=$("#printRoot");
   root.innerHTML=built.sheets.map(function(s){return s.html}).join("");
   var styleEl=document.getElementById("printPageStyle");
@@ -5955,7 +5968,9 @@ function doPrint(){
     " Pastikan pilihan dua sisi sama pada printer.":"";
   toast("Menyiapkan cetakan ("+built.sheets.length+" lembar, "+printOpts.copies+
     " salinan)."+duplexNote);
-  setTimeout(function(){try{window.print()}catch(e){}},350);
+  printInFlight=true;
+  try{window.print()}catch(e){}
+  setTimeout(function(){printInFlight=false},600);
 }
 
 ["prCopies","prRange","prCustom","prDuplex","prPerSheet","prScale","prHeaderFooter","prPageNumbers"]
