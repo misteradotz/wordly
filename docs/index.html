@@ -472,6 +472,10 @@ body.dark .bs-list button svg{color:#8ab8f0}
 .bs-list .desc{display:block;font-size:12px;color:var(--ink-2);margin-top:2px}
 .info-grid{display:grid;grid-template-columns:170px 1fr;gap:12px 20px;max-width:560px;font-size:14px}
 .info-grid dt{color:var(--ink-2)}.info-grid dd{margin:0}
+.info-grid a,.dev-credit a{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+.info-grid a:hover,.dev-credit a:hover{color:var(--blue-dark)}
+body.dark .info-grid a,body.dark .dev-credit a{color:#8ab8f0}
+body.dark .info-grid a:hover,body.dark .dev-credit a:hover{color:#b3d1f7}
 .print-preview{border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.15);overflow:hidden;position:relative;background:#fff}
 .print-flex{display:flex;gap:34px;flex-wrap:wrap;align-items:flex-start}
 .print-settings{flex:1;min-width:270px;max-width:430px}
@@ -1934,6 +1938,7 @@ body.side-pages #canvas{scroll-behavior:auto}
         <dt>Halaman</dt><dd id="infoPages">–</dd>
         <dt>Simpan otomatis</dt><dd id="infoAutosave">Aktif — tersimpan di perangkat ini</dd>
         <dt>Terakhir disimpan</dt><dd id="infoSaved">–</dd>
+        <dt>Pengembang</dt><dd>Created by <a href="https://facebook.com/clayfit" target="_blank" rel="noopener noreferrer">ClayFit</a></dd>
       </dl>
       <div class="btn-row" style="display:flex;gap:8px;margin-top:28px;flex-wrap:wrap">
         <button class="btn primary" data-action="download" data-v="docx">Unduh dokumen (.docx)</button>
@@ -9896,6 +9901,7 @@ ACTIONS["help-about"]=function(){
     'serta Print Layout halaman terpisah vertikal dan berdampingan.</p>'+
     '<p style="line-height:1.65">Dokumen tersimpan di perangkat ini dan dapat dibuka tanpa internet.</p>'+
     '<p style="line-height:1.65;display:flex;align-items:center;gap:9px"><span class="logo-mark sheetly" aria-hidden="true">S</span><span>Pasangan spreadsheet-nya nanti <b>Sheetly</b>, dengan logo huruf S. Wordly memakai logo huruf W.</span></p>'+
+    '<p class="dev-credit" style="line-height:1.65">Created by <a href="https://facebook.com/clayfit" target="_blank" rel="noopener noreferrer">ClayFit</a></p>'+
     '<div class="btn-row"><button class="btn primary" id="haOk">Mengerti</button></div>');
   box.querySelector("#haOk").addEventListener("click",closeModal);
 };
