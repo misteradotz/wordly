@@ -1937,6 +1937,7 @@ body.side-pages #canvas{scroll-behavior:auto}
         <dt>Paragraf</dt><dd id="infoParas">–</dd>
         <dt>Halaman</dt><dd id="infoPages">–</dd>
         <dt>Simpan otomatis</dt><dd id="infoAutosave">Aktif — tersimpan di perangkat ini</dd>
+        <dt>Sumber</dt><dd id="infoSource">Perangkat ini</dd>
         <dt>Terakhir disimpan</dt><dd id="infoSaved">–</dd>
         <dd style="grid-column:1/-1">Created by <a href="https://facebook.com/clayfit" target="_blank" rel="noopener noreferrer">ClayFit</a></dd>
       </dl>
@@ -1958,7 +1959,7 @@ body.side-pages #canvas{scroll-behavior:auto}
       </div>
     </section>
     <section class="bs-sec" data-sec="open">
-      <h2>Buka</h2><p class="sub">Buka file dari perangkat ini: <b>.docx</b>, .txt, .html, atau .doc. File juga bisa diseret langsung ke halaman dokumen.</p>
+      <h2>Buka</h2><p class="sub">Buka file dari perangkat ini: <b>.docx</b>, .txt, .html, atau .doc. File juga bisa diseret langsung ke halaman dokumen. File Google Drive dibuka lewat DriveHub → <b>Buka di Wordly</b>; isinya langsung tampil di sini dan Ctrl+S menyimpan kembali ke file Drive yang sama.</p>
       <div class="bs-list">
         <button data-action="open-file"><svg><use href="#i-folder"/></svg><span>Jelajahi file…<span class="desc">Pilih file .docx / .txt / .html / .doc — dibuka di tab baru</span></span></button>
       </div>
@@ -1966,8 +1967,9 @@ body.side-pages #canvas{scroll-behavior:auto}
       <div class="bs-list" id="recentList"></div>
     </section>
     <section class="bs-sec" data-sec="save">
-      <h2>Simpan</h2><p class="sub">Dokumen tersimpan otomatis di perangkat ini. Unduh sebagai file untuk dibagikan atau dicadangkan.</p>
+      <h2>Simpan</h2><p class="sub">Dokumen tersimpan otomatis di perangkat ini. Dokumen yang dibuka dari DriveHub juga bisa disimpan kembali ke Google Drive. Unduh sebagai file untuk dibagikan atau dicadangkan.</p>
       <div class="bs-list">
+        <button data-action="save-drive"><svg><use href="#i-save"/></svg><span>Simpan ke Google Drive<span class="desc" id="driveSaveDesc">Untuk dokumen yang dibuka dari DriveHub (Ctrl+S)</span></span></button>
         <button data-action="download" data-v="docx"><svg><use href="#i-save"/></svg><span>Unduh sebagai .docx<span class="desc">Format dokumen utama Wordly</span></span></button>
         <button data-action="save-now"><svg><use href="#i-save"/></svg><span>Simpan otomatis sekarang<span class="desc">Simpan draf ke perangkat ini tanpa mengunduh</span></span></button>
       </div>
@@ -2435,7 +2437,9 @@ function renderDocTabs(){
   docs.forEach(function(d){
     var tab=document.createElement("div");
     tab.className="doc-tab"+(d.id===activeDocId?" active":"");
-    tab.title=(d.title||"Dokumen")+(d.dirty?" — belum tersimpan":" — tersimpan otomatis");
+    tab.title=(d.title||"Dokumen")+
+      (d.drive&&d.drive.fileId?" — Google Drive"+(d.drive.acctEmail?" ("+d.drive.acctEmail+")":""):"")+
+      (d.dirty?" — belum tersimpan":" — tersimpan otomatis");
     var btn=document.createElement("button");
     btn.className="doc-tab-main";btn.type="button";
     btn.setAttribute("aria-label","Buka dokumen "+(d.title||"Dokumen"));
@@ -3500,29 +3504,37 @@ function sanitizeHTML(root){
   });
   return clone.innerHTML;
 }
-function openAnyFile(f){
-  if(!f)return;
-  if(/\.docx$/i.test(f.name)||f.type===DOCX_MIME){openDocxFile(f);return}
+function openAnyFile(f,driveMeta){
+  if(!f)return Promise.resolve(null);
+  if(/\.docx$/i.test(f.name)||f.type===DOCX_MIME)return openDocxFile(f,driveMeta);
   if(!/\.(txt|html?|doc)$/i.test(f.name)){
     docxError("Format tidak didukung","Wordly membuka .docx, .txt, .html, dan .doc. File \u201c"+f.name+"\u201d bukan salah satunya.");
-    return;
+    return Promise.resolve(null);
   }
-  var reader=new FileReader();
-  reader.onload=function(){
-    var text=String(reader.result||""),html;
-    if(/\.txt$/i.test(f.name)){
-      html=text.split(/\r?\n/).map(function(l){return "<p>"+(esc(l)||"<br>")+"</p>"}).join("");
-    }else{
-      var doc=new DOMParser().parseFromString(text,"text/html");
-      html=doc.body?sanitizeHTML(doc.body):"<p><br></p>";
-    }
-    closeBackstage();
-    openInTab(blankDocData(f.name.replace(/\.[^.]+$/,""),html));
-    toast("File “"+f.name+"” dibuka di tab baru.");
-    placeCaretEnd(editor);
-  };
-  reader.onerror=function(){docxError("Gagal membuka file","File \u201c"+f.name+"\u201d tidak terbaca dari perangkat.")};
-  reader.readAsText(f);
+  return new Promise(function(resolve){
+    var reader=new FileReader();
+    reader.onload=function(){
+      var text=String(reader.result||""),html;
+      if(/\.txt$/i.test(f.name)){
+        html=text.split(/\r?\n/).map(function(l){return "<p>"+(esc(l)||"<br>")+"</p>"}).join("");
+      }else{
+        var doc=new DOMParser().parseFromString(text,"text/html");
+        html=doc.body?sanitizeHTML(doc.body):"<p><br></p>";
+      }
+      closeBackstage();
+      var data=blankDocData(f.name.replace(/\.[^.]+$/,""),html);
+      if(driveMeta)data.drive=driveMeta;
+      openInTab(data);
+      toast("File “"+f.name+"” dibuka di tab baru.");
+      placeCaretEnd(editor);
+      resolve(data);
+    };
+    reader.onerror=function(){
+      docxError("Gagal membuka file","File \u201c"+f.name+"\u201d tidak terbaca dari perangkat.");
+      resolve(null);
+    };
+    reader.readAsText(f);
+  });
 }
 $("#openInput").addEventListener("change",function(){
   var f=this.files[0];this.value="";openAnyFile(f);
@@ -3579,9 +3591,23 @@ function showBs(sec){
     $("#infoParas").textContent=s.paras;
     $("#infoPages").textContent=s.pages;
     $("#infoAutosave").textContent=state.autosave?"Aktif — tersimpan di perangkat ini":"Mati";
-    $("#infoSaved").textContent=state.lastSaved?state.lastSaved.toLocaleString("id-ID"):"Belum tersimpan di sesi ini";
+    var cur=activeDoc(),src=$("#infoSource");
+    if(src)src.textContent=cur&&cur.drive&&cur.drive.fileId?
+      "Google Drive — "+(cur.drive.name||cur.title||"Dokumen")+
+      (cur.drive.acctEmail?" ("+cur.drive.acctEmail+")":"")+
+      ". Ctrl+S menyimpan kembali ke file yang sama.":
+      "Perangkat ini";
+    $("#infoSaved").textContent=cur&&cur.drive&&cur.drive.savedAt?
+      "Google Drive · "+new Date(cur.drive.savedAt).toLocaleString("id-ID"):
+      state.lastSaved?state.lastSaved.toLocaleString("id-ID"):"Belum tersimpan di sesi ini";
   }
   if(sec==="open")renderRecent();
+  if(sec==="save"){
+    var dcur=activeDoc(),ddesc=$("#driveSaveDesc");
+    if(ddesc)ddesc.textContent=dcur&&dcur.drive&&dcur.drive.fileId?
+      "Ke file yang sama di Drive"+(dcur.drive.acctEmail?" ("+dcur.drive.acctEmail+")":"")+" — sama seperti Ctrl+S":
+      "Dokumen ini belum terhubung ke Drive — buka file lewat DriveHub → Buka di Wordly";
+  }
   if(sec==="print"){syncPrintControls();printOpts.previewSheet=0;renderPrintPreview()}
 }
 $$(".bs-nav [data-bs]").forEach(function(b){b.addEventListener("click",function(){showBs(b.dataset.bs)})});
@@ -4786,7 +4812,7 @@ function parseSectPr(sectPr){
 }
 var MIME_BY_EXT={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",
   bmp:"image/bmp",webp:"image/webp",svg:"image/svg+xml",emf:"image/x-emf",wmf:"image/x-wmf"};
-function openDocxFile(file){
+function openDocxFile(file,driveMeta){
   toast("Membuka "+file.name+" …");
   return file.arrayBuffer().then(function(buffer){
     var bytes=new Uint8Array(buffer);
@@ -4883,10 +4909,12 @@ function openDocxFile(file){
       data.pageW=sect.pageW;data.pageH=sect.pageH;data.landscape=!!sect.landscape;
     }
     data.columns=sect.columns>1?String(sect.columns):"";
+    if(driveMeta)data.drive=driveMeta;
     closeBackstage();
     openInTab(data);
     toast("Dokumen “"+file.name+"” dibuka di tab baru.");
     placeCaretEnd(editor);
+    return data;
   }).catch(function(err){
     if(err&&err.title)docxError(err.title,err.msg);
     else if(err&&/terenkripsi/i.test(err.message||""))
@@ -4894,6 +4922,7 @@ function openDocxFile(file){
     else docxError("Gagal membuka .docx",
       "File tidak dapat dibuka. Periksa file lalu coba lagi. "+((err&&err.message)||err)+
       " — Simpan ulang sebagai .docx lalu coba lagi.");
+    return null;
   });
 }
 
@@ -12051,7 +12080,11 @@ function persistDocsNow(){
   }catch(e){}
 }
 function askSaveChanges(d,onChoice){
-  var name=(d.title||"Dokumen").replace(/\.docx$/i,"");
+  var name=(d.title||"Dokumen").replace(/\.(docx|doc|txt)$/i,"");
+  var isDrive=!!(d.drive&&d.drive.fileId);
+  var isGDoc=isDrive&&d.drive.originalMimeType==="application/vnd.google-apps.document";
+  var isTxt=isDrive&&(/\.txt$/i.test(d.drive.name||"")||d.drive.mimeType==="text/plain");
+  var extLabel=isGDoc?"":(isTxt?".txt":".docx");
   var box=openModal(
     '<div style="position:relative;background:#595959;color:#fff;'+
     'margin:-22px -24px;padding:26px 28px 22px;border-radius:8px">'+
@@ -12060,24 +12093,29 @@ function askSaveChanges(d,onChoice){
     '<h3 style="margin:0 28px 10px 0;font-size:20px;font-weight:600;color:#fff">'+
     'Simpan perubahan ke file ini?</h3>'+
     '<p style="margin:0 0 20px;line-height:1.55;color:#f3f2f1">Jangan sampai '+
-    'kehilangan perubahan pada file ini — simpan sebagai .docx.</p>'+
+    (isDrive?'kehilangan perubahan pada file ini — simpan kembali ke file yang sama di Google Drive.</p>':
+             'kehilangan perubahan pada file ini — simpan sebagai .docx.</p>')+
     '<label for="scName" style="color:#fff;font-size:13px;margin:0 0 6px">Nama file</label>'+
     '<div style="display:flex;align-items:center;background:#3b3a39;'+
     'border:1px solid #8a8886;border-radius:2px;padding:0 10px">'+
     '<input type="text" id="scName" value="'+esc(name)+'" '+
     'style="flex:1;min-width:0;background:transparent;border:0;color:#fff;'+
     'min-height:38px;padding:6px 0;outline:none" aria-label="Nama file">'+
-    '<span style="color:#d2d0ce">.docx</span></div>'+
+    '<span style="color:#d2d0ce">'+extLabel+'</span></div>'+
     '<label for="scLoc" style="color:#fff;font-size:13px;margin:18px 0 6px">'+
     'Pilih lokasi</label>'+
     '<div style="display:flex;align-items:center;gap:12px;background:#e1dfdd;'+
     'color:#201f1e;border-radius:2px;padding:10px 12px">'+
     '<svg width="26" height="26" style="color:#c19c00;flex:0 0 auto"><use href="#i-folder"/></svg>'+
-    '<span style="flex:1;min-width:0"><b style="display:block;font-weight:600">Downloads</b>'+
-    '<span style="font-size:12.5px;color:#605e5c">File disimpan ke folder Downloads.</span></span>'+
+    '<span style="flex:1;min-width:0"><b style="display:block;font-weight:600">'+
+    (isDrive?'Google Drive':'Downloads')+'</b>'+
+    '<span style="font-size:12.5px;color:#605e5c">'+
+    (isDrive?'File yang sama di Drive'+(d.drive.acctEmail?' ('+esc(d.drive.acctEmail)+')':'')+' diperbarui.':
+             'File disimpan ke folder Downloads.')+'</span></span>'+
     '<span aria-hidden="true" style="color:#605e5c">▾</span></div>'+
     '<select id="scLoc" aria-label="Lokasi simpan" style="position:absolute;'+
-    'opacity:0;pointer-events:none;width:1px;height:1px"><option>Downloads</option></select>'+
+    'opacity:0;pointer-events:none;width:1px;height:1px"><option>'+
+    (isDrive?'Google Drive':'Downloads')+'</option></select>'+
     '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:24px;flex-wrap:wrap">'+
     '<button class="btn primary" id="scSave" style="min-width:96px">Save</button>'+
     '<button class="btn" id="scDont" style="min-width:96px;background:#f3f2f1;color:#201f1e">Don’t Save</button>'+
@@ -12085,7 +12123,7 @@ function askSaveChanges(d,onChoice){
     '</div></div>');
   var input=box.querySelector("#scName");
   function choose(choice){
-    var fileName=input.value.trim().replace(/\.docx$/i,"")||name;
+    var fileName=input.value.trim().replace(/\.(docx|doc|txt)$/i,"")||name;
     $("#modalWrap").classList.remove("open");
     onChoice(choice,fileName);
   }
@@ -12129,6 +12167,16 @@ closeDoc=function(id){
       }else d._discard=true;
       d.unsaved=false;d.dirty=false;
       doClose();return;
+    }
+    /* Save dokumen Drive: unggah kembali ke file yang sama, tutup
+       hanya bila unggahan berhasil. */
+    if(d.drive&&d.drive.fileId){
+      d.title=fileName;
+      if(id===activeDocId)docTitle.value=fileName;
+      driveSave(d).then(function(ok){
+        if(ok)doClose();else editor.focus();
+      });
+      return;
     }
     /* Save: unduh .docx dengan nama pilihan + simpan lokal */
     d.title=fileName;
@@ -12498,6 +12546,456 @@ function afToggleList(kind){
 ACTIONS["bullets"]=function(){afToggleList("ul")};
 ACTIONS["numbering"]=function(){afToggleList("ol")};
 
+/* ================================================================
+   GOOGLE DRIVE lewat DriveHub
+   DriveHub membuka Wordly dengan alamat ?drivehub=<id> dan menyerahkan
+   file lewat dua jalur sekaligus:
+   1) IndexedDB "drivehub-handoff" / store "files", kunci = id
+      (satu origin di GitHub Pages, tetap terbaca sesudah muat ulang).
+   2) postMessage: DriveHub mengirim {type:"drivehub:handoff"} berulang;
+      Wordly membalas {type:"drivehub:request"}, menerima
+      {type:"drivehub:file", arrayBuffer, driveFileId, acctEmail, …},
+      lalu membalas {type:"drivehub:ack"} sesudah file terbuka dan
+      menghapus entri IndexedDB-nya.
+   Isi file langsung dibuka sebagai tab dokumen (data.drive mencatat
+   fileId + akun asal). Ctrl+S / File → Simpan ke Google Drive
+   mengunggah kembali ke file Drive yang sama (PATCH multipart);
+   Simpan Otomatis juga mengunggah berkala sesudah mengetik.
+   Token akun dibaca dari sesi DriveHub di origin yang sama
+   (localStorage/IndexedDB "drivehub.session.v1"); token tidak pernah
+   ditaruh di alamat URL. Bila token kedaluwarsa, token diperbarui
+   diam-diam memakai klien OAuth yang sama dengan DriveHub, dan sesi
+   DriveHub ikut diperbarui supaya DriveHub tetap tersambung.
+   ================================================================ */
+var DH_ORIGIN="https://misteradotz.github.io";
+var DH_SESSION_KEY="drivehub.session.v1";
+var DH_CLIENT_ID="276126567588-bl44ghtr4tp1iml2ienuhfev4ls4seeo.apps.googleusercontent.com";
+var DH_SCOPES="https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile";
+var dhOpened={},dhAttempted={},dhSaving={},dhSaveQueued={},dhAutoTimer=null,dhAutoWarned=false;
+function dhIsDriveDoc(d){return !!(d&&d.drive&&d.drive.fileId)}
+function dhDocByHandoff(id){
+  for(var i=0;i<docs.length;i++)
+    if(docs[i].drive&&docs[i].drive.handoffId===id)return docs[i];
+  return null;
+}
+function driveStatus(failed){
+  var d=activeDoc();
+  if(!dhIsDriveDoc(d))return;
+  var t;
+  if(dhSaving[d.id])t="Menyimpan ke Drive…";
+  else if(failed)t="Gagal simpan ke Drive — Ctrl+S";
+  else if(d.unsaved)t="Drive · belum disimpan";
+  else if(d.drive.savedAt)t="Drive · tersimpan "+
+    new Date(d.drive.savedAt).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+  else t="Google Drive";
+  saveState.textContent=t;
+  saveState.title=(d.drive.name||d.title||"Dokumen")+" — Google Drive"+
+    (d.drive.acctEmail?" ("+d.drive.acctEmail+")":"")+". Ctrl+S menyimpan ke file yang sama.";
+}
+/* ---------- sesi DriveHub (token akun) ---------- */
+function dhSessionLS(){
+  try{return JSON.parse(localStorage.getItem(DH_SESSION_KEY)||"null")}catch(e){return null}
+}
+function dhSessionIDB(){
+  return new Promise(function(resolve){
+    if(!window.indexedDB){resolve(null);return}
+    var req;
+    try{req=indexedDB.open("drivehub-session",1)}catch(e){resolve(null);return}
+    req.onupgradeneeded=function(){req.result.createObjectStore("kv")};
+    req.onerror=function(){resolve(null)};
+    req.onsuccess=function(){
+      var db=req.result;
+      try{
+        var get=db.transaction("kv","readonly").objectStore("kv").get("session");
+        get.onsuccess=function(){
+          db.close();
+          try{resolve(get.result?JSON.parse(get.result):null)}catch(e){resolve(null)}
+        };
+        get.onerror=function(){db.close();resolve(null)};
+      }catch(e){db.close();resolve(null)}
+    };
+  });
+}
+function dhAccountIn(session,email){
+  if(!session||!Array.isArray(session.accounts))return null;
+  for(var i=0;i<session.accounts.length;i++)
+    if(session.accounts[i]&&session.accounts[i].email===email)return session.accounts[i];
+  return null;
+}
+function dhValidToken(a){
+  return a&&a.token&&(!a.expiresAt||a.expiresAt>Date.now()+60000)?a.token:null;
+}
+function dhStoreToken(email,token,expiresAt){
+  /* Perbarui token akun ini di sesi DriveHub (localStorage + IndexedDB)
+     tanpa mengganggu akun lain, supaya DriveHub tetap tersambung. */
+  function apply(session){
+    if(!session||!Array.isArray(session.accounts))session={view:email,accounts:[]};
+    var a=dhAccountIn(session,email);
+    if(a){a.token=token;a.expiresAt=expiresAt}
+    else session.accounts.push({email:email,name:email,picture:"",token:token,expiresAt:expiresAt});
+    return session;
+  }
+  var session=apply(dhSessionLS());
+  var json=JSON.stringify(session);
+  try{localStorage.setItem(DH_SESSION_KEY,json)}catch(e){}
+  if(window.indexedDB){
+    try{
+      var req=indexedDB.open("drivehub-session",1);
+      req.onupgradeneeded=function(){req.result.createObjectStore("kv")};
+      req.onsuccess=function(){
+        var db=req.result;
+        try{
+          var tx=db.transaction("kv","readwrite");
+          tx.objectStore("kv").put(json,"session");
+          tx.oncomplete=function(){db.close()};
+          tx.onerror=function(){db.close()};
+        }catch(e){db.close()}
+      };
+    }catch(e){}
+  }
+}
+var dhGisPromise=null;
+function dhLoadGis(){
+  if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
+  if(dhGisPromise)return dhGisPromise;
+  dhGisPromise=new Promise(function(resolve,reject){
+    var s=document.createElement("script");
+    s.src="https://accounts.google.com/gsi/client";
+    s.async=true;s.defer=true;
+    s.onload=function(){resolve()};
+    s.onerror=function(){dhGisPromise=null;reject(new Error("Pustaka login Google gagal dimuat."))};
+    document.head.appendChild(s);
+  });
+  return dhGisPromise;
+}
+function dhGisToken(email,interactive){
+  return dhLoadGis().then(function(){
+    return new Promise(function(resolve,reject){
+      var settled=false;
+      var timer=setTimeout(function(){
+        if(!settled){settled=true;
+          reject({code:"auth",message:"Sesi Google tidak menjawab."});}
+      },interactive?180000:20000);
+      function done(fn,val){if(!settled){settled=true;clearTimeout(timer);fn(val)}}
+      var client=google.accounts.oauth2.initTokenClient({
+        client_id:DH_CLIENT_ID,scope:DH_SCOPES,hint:email||undefined,
+        callback:function(resp){
+          if(resp.error){done(reject,{code:"auth",message:"Login Google ditolak ("+resp.error+")."});return}
+          var expiresAt=Date.now()+((+resp.expires_in||3600)*1000);
+          if(email)dhStoreToken(email,resp.access_token,expiresAt);
+          done(resolve,resp.access_token);
+        },
+        error_callback:function(){
+          done(reject,{code:"auth",message:"Jendela login Google tertutup atau diblokir."});
+        }
+      });
+      client.requestAccessToken({prompt:interactive?"":"none"});
+    });
+  });
+}
+function dhToken(email,forceRefresh){
+  if(!forceRefresh){
+    var t=dhValidToken(dhAccountIn(dhSessionLS(),email));
+    if(t)return Promise.resolve(t);
+    return dhSessionIDB().then(function(session){
+      var t2=dhValidToken(dhAccountIn(session,email));
+      if(t2)return t2;
+      return dhGisToken(email,false);
+    });
+  }
+  return dhGisToken(email,false);
+}
+/* ---------- unggah kembali ke file Drive yang sama ---------- */
+function driveBuildOutput(d){
+  var title=(d.title||"Dokumen").replace(/\.(docx|doc|txt)$/i,"")||"Dokumen";
+  var isGDoc=d.drive.originalMimeType==="application/vnd.google-apps.document";
+  var isTxt=/\.txt$/i.test(d.drive.name||"")||d.drive.mimeType==="text/plain";
+  if(isTxt&&!isGDoc){
+    var tmp=document.createElement("div");
+    tmp.innerHTML=String(d.html||"")
+      .replace(/<br\s*\/?>/gi,"\n")
+      .replace(/<\/(p|h1|h2|h3|h4|li|tr|div|blockquote)>/gi,"\n");
+    var text=(tmp.textContent||"").replace(/\n{3,}/g,"\n\n").replace(/^\n+/,"");
+    return Promise.resolve({name:title+".txt",
+      blob:new Blob([text],{type:"text/plain;charset=utf-8"})});
+  }
+  var root=document.createElement("div");root.innerHTML=d.html||"";
+  var hdr=document.createElement("div");hdr.innerHTML=d.header||"";
+  var ftr=document.createElement("div");ftr.innerHTML=d.footer||"";
+  return buildDocxBlob(root,hdr,ftr).then(function(blob){
+    /* Dokumen Google: nama tanpa ekstensi, isi .docx dikonversi Google
+       kembali menjadi Dokumen Google pada file yang sama. */
+    return {name:isGDoc?title:title+".docx",blob:blob};
+  });
+}
+function driveUpload(d,out,token){
+  var form=new FormData();
+  form.append("metadata",new Blob([JSON.stringify({name:out.name})],
+    {type:"application/json"}));
+  form.append("file",out.blob);
+  return fetch("https://www.googleapis.com/upload/drive/v3/files/"+
+      encodeURIComponent(d.drive.fileId)+
+      "?uploadType=multipart&fields=id,name,mimeType,modifiedTime",{
+    method:"PATCH",
+    headers:{Authorization:"Bearer "+token},
+    body:form
+  }).then(function(r){
+    return r.text().then(function(text){
+      var data=null;
+      try{data=JSON.parse(text)}catch(e){}
+      if(r.ok)return data||{};
+      var msg=data&&data.error&&data.error.message?data.error.message:
+        "Google menolak unggahan ("+r.status+").";
+      throw {status:r.status,message:msg};
+    });
+  });
+}
+function driveSaveError(d,err){
+  if(err&&err.code==="auth"){
+    var box=openModal(
+      '<h3>Sambungkan lagi akun Google</h3>'+
+      '<p style="line-height:1.55;margin:0">Sesi akun <b>'+esc(d.drive.acctEmail||"")+
+      '</b> sudah kedaluwarsa, jadi dokumen belum tersimpan ke Google Drive. '+
+      'Dokumenmu aman di Wordly. Masuk lagi dengan akun yang sama, lalu penyimpanan dilanjutkan.</p>'+
+      '<div class="btn-row"><button class="btn" id="dhAuthCancel">Nanti</button>'+
+      '<button class="btn primary" id="dhAuthLogin">Masuk dengan Google</button></div>');
+    box.querySelector("#dhAuthCancel").addEventListener("click",closeModal);
+    box.querySelector("#dhAuthLogin").addEventListener("click",function(){
+      $("#modalWrap").classList.remove("open");
+      toast("Membuka login Google untuk "+(d.drive.acctEmail||"akun Drive")+" …");
+      dhGisToken(d.drive.acctEmail,true).then(function(){
+        return driveSave(d);
+      }).catch(function(e){
+        toast("Login Google belum berhasil. Buka DriveHub, sambungkan lagi akunnya, lalu tekan Ctrl+S di Wordly.");
+        driveStatus(true);
+      });
+    });
+    return;
+  }
+  var msg=err&&err.message?err.message:String(err||"tidak diketahui");
+  if(err&&err.status===404)msg="File tidak ditemukan di Drive (mungkin sudah dihapus atau dipindah akun).";
+  if(err&&err.status===403)msg="Akun ini tidak punya izin mengubah file tersebut di Drive.";
+  docxError("Gagal menyimpan ke Google Drive",
+    msg+" Dokumenmu tetap aman di Wordly — tekan Ctrl+S untuk mencoba lagi, "+
+    "atau unduh sebagai .docx lewat File → Simpan.");
+}
+function driveSave(d,opts){
+  opts=opts||{};
+  if(!dhIsDriveDoc(d))return Promise.resolve(false);
+  if(dhSaving[d.id]){
+    if(!opts.auto||!dhSaveQueued[d.id])dhSaveQueued[d.id]=opts.auto?"auto":"manual";
+    return dhSaving[d.id];
+  }
+  if(d===activeDoc())snapshotCurrent();
+  var sentHtml=d.html,sentTitle=d.title;
+  dhSaving[d.id]=Promise.resolve().then(function(){
+    driveStatus();
+    return driveBuildOutput(d);
+  }).then(function(out){
+    return dhToken(d.drive.acctEmail).then(function(token){
+      return driveUpload(d,out,token).catch(function(err){
+        if(err&&err.status===401)
+          return dhToken(d.drive.acctEmail,true).then(function(t2){
+            return driveUpload(d,out,t2)});
+        throw err;
+      });
+    });
+  }).then(function(res){
+    d.drive.savedAt=Date.now();
+    if(res&&res.name)d.drive.name=res.name;
+    dhAutoWarned=false;
+    if(d===activeDoc())snapshotCurrent();
+    /* Perubahan yang diketik selama unggahan berjalan tetap belum
+       tersimpan; jangan ditandai bersih. */
+    if(d.html===sentHtml&&(d.title||"")===(sentTitle||"")){
+      d.unsaved=false;d.dirty=false;d._saved=docSavedSnapshot(d);
+    }
+    persistDocsNow();renderDocTabs();driveStatus();
+    if(!opts.auto)toast("Tersimpan ke Google Drive"+
+      (d.drive.acctEmail?" ("+d.drive.acctEmail+")":"")+".");
+    return true;
+  }).catch(function(err){
+    driveStatus(true);
+    if(!opts.auto)driveSaveError(d,err);
+    else if(!dhAutoWarned){
+      dhAutoWarned=true;
+      toast("Simpan otomatis ke Drive gagal. Tekan Ctrl+S untuk mencoba lagi.");
+    }
+    return false;
+  }).then(function(ok){
+    delete dhSaving[d.id];
+    driveStatus(!ok&&d.unsaved);
+    if(dhSaveQueued[d.id]){
+      var queued=dhSaveQueued[d.id];
+      delete dhSaveQueued[d.id];
+      if(d.unsaved&&(queued==="manual"||state.autosave))
+        driveSave(d,{auto:queued!=="manual"});
+    }
+    return ok;
+  });
+  driveStatus();
+  return dhSaving[d.id];
+}
+function driveScheduleAutosave(){
+  var d=activeDoc();
+  if(!dhIsDriveDoc(d)||!state.autosave)return;
+  clearTimeout(dhAutoTimer);
+  dhAutoTimer=setTimeout(function(){
+    /* Dokumen yang diedit tetap disimpan walau pengguna sudah pindah tab;
+       isi terakhirnya sudah masuk d.html lewat autosave lokal/switchDoc. */
+    if(dhIsDriveDoc(d)&&d.unsaved&&state.autosave)
+      driveSave(d,{auto:true});
+  },5000);
+}
+ACTIONS["save-drive"]=function(){
+  var d=activeDoc();
+  closeBackstage();
+  if(dhIsDriveDoc(d)){driveSave(d);return}
+  docxError("Belum terhubung ke Google Drive",
+    "Dokumen ini dibuka dari perangkat ini, jadi belum ada file Drive yang bisa diperbarui. "+
+    "Buka DriveHub, pilih file-nya, lalu klik Buka di Wordly — sesudah itu Ctrl+S menyimpan langsung ke file Drive yang sama. "+
+    "Untuk dokumen ini, unduh sebagai .docx lewat File → Simpan.");
+};
+/* Ctrl+S / tombol Simpan pada dokumen Drive = simpan ke Drive.
+   Autosave lokal tetap berjalan dan status Drive dipulihkan sesudahnya. */
+var _saveNowDrive=saveNow;
+saveNow=function(silent){
+  var d=activeDoc();
+  if(!silent&&dhIsDriveDoc(d)){driveSave(d);return}
+  _saveNowDrive(silent);
+  driveStatus();
+};
+var _scheduleSaveDrive=scheduleSave;
+scheduleSave=function(){
+  _scheduleSaveDrive();
+  driveStatus();
+  driveScheduleAutosave();
+};
+var _applyDocDrive=applyDoc;
+applyDoc=function(d){
+  _applyDocDrive(d);
+  driveStatus();
+};
+/* ---------- terima file dari DriveHub ---------- */
+function dhHandoffDB(){
+  return new Promise(function(resolve){
+    if(!window.indexedDB){resolve(null);return}
+    var req;
+    try{req=indexedDB.open("drivehub-handoff",1)}catch(e){resolve(null);return}
+    req.onupgradeneeded=function(){req.result.createObjectStore("files",{keyPath:"id"})};
+    req.onerror=function(){resolve(null)};
+    req.onsuccess=function(){resolve(req.result)};
+  });
+}
+function dhReadHandoff(id){
+  return dhHandoffDB().then(function(db){
+    if(!db)return null;
+    return new Promise(function(resolve){
+      try{
+        var get=db.transaction("files","readonly").objectStore("files").get(id);
+        get.onsuccess=function(){db.close();resolve(get.result||null)};
+        get.onerror=function(){db.close();resolve(null)};
+      }catch(e){db.close();resolve(null)}
+    });
+  });
+}
+function dhDeleteHandoff(id){
+  dhHandoffDB().then(function(db){
+    if(!db)return;
+    try{
+      var tx=db.transaction("files","readwrite");
+      tx.objectStore("files").delete(id);
+      tx.oncomplete=function(){db.close()};
+      tx.onerror=function(){db.close()};
+    }catch(e){db.close()}
+  });
+}
+function dhAck(id,ev){
+  var msg={type:"drivehub:ack",handoffId:id};
+  try{
+    if(ev&&ev.source)ev.source.postMessage(msg,ev.origin);
+    else if(window.opener)window.opener.postMessage(msg,DH_ORIGIN);
+  }catch(e){}
+}
+function dhOpenPayload(p,ev){
+  if(!p||!p.id||(p.app&&p.app!=="wordly"))return;
+  if(dhOpened[p.id]||dhAttempted[p.id]){dhAck(p.id,ev);return}
+  var existing=dhDocByHandoff(p.id);
+  if(existing){
+    dhOpened[p.id]=true;
+    if(existing.id!==activeDocId)switchDoc(existing.id);
+    dhAck(p.id,ev);dhDeleteHandoff(p.id);driveStatus();
+    return;
+  }
+  if(!p.blob)return;
+  dhAttempted[p.id]=true;
+  var name=p.name||"Dokumen";
+  if(p.mimeType===DOCX_MIME&&!/\.docx$/i.test(name))name+=".docx";
+  var meta={fileId:p.driveFileId||"",acctEmail:p.acctEmail||"",name:name,
+    mimeType:p.mimeType||(p.blob&&p.blob.type)||"",
+    originalMimeType:p.originalMimeType||"",handoffId:p.id,savedAt:null};
+  var file;
+  try{file=new File([p.blob],name,{type:meta.mimeType})}
+  catch(e){file=p.blob;try{file.name=name}catch(e2){}}
+  toast("Membuka “"+name+"” dari Google Drive …");
+  openAnyFile(file,meta).then(function(data){
+    dhAck(p.id,ev);
+    if(data){
+      dhOpened[p.id]=true;
+      dhDeleteHandoff(p.id);
+      persistDocsNow();driveStatus();
+      toast("“"+name+"” dibuka dari Google Drive"+
+        (meta.acctEmail?" ("+meta.acctEmail+")":"")+
+        ". Ctrl+S menyimpan kembali ke file yang sama.");
+    }
+  });
+}
+window.addEventListener("message",function(ev){
+  if(ev.origin!==DH_ORIGIN&&ev.origin!==location.origin)return;
+  var data=ev.data;
+  if(!data||typeof data!=="object"||!data.handoffId)return;
+  if(data.type==="drivehub:handoff"){
+    if(data.app&&data.app!=="wordly")return;
+    if(dhOpened[data.handoffId]||dhDocByHandoff(data.handoffId)){
+      dhAck(data.handoffId,ev);return;
+    }
+    if(ev.source)ev.source.postMessage(
+      {type:"drivehub:request",handoffId:data.handoffId},ev.origin);
+  }else if(data.type==="drivehub:file"){
+    dhOpenPayload({id:data.handoffId,app:data.app,name:data.name,
+      mimeType:data.mimeType,originalMimeType:data.originalMimeType,
+      driveFileId:data.driveFileId,acctEmail:data.acctEmail,
+      blob:data.arrayBuffer?new Blob([data.arrayBuffer],
+        {type:data.mimeType||""}):null},ev);
+  }
+});
+function driveHandoffInit(){
+  var id=null;
+  try{id=new URLSearchParams(location.search).get("drivehub")}catch(e){}
+  if(!id)return;
+  var existing=dhDocByHandoff(id);
+  if(existing){
+    dhOpened[id]=true;
+    if(existing.id!==activeDocId)switchDoc(existing.id);
+    driveStatus();
+    return;
+  }
+  toast("Membuka file dari DriveHub …");
+  dhReadHandoff(id).then(function(p){
+    if(p&&p.blob){dhOpenPayload(p,null);return}
+    /* Belum ada di IndexedDB: minta lewat postMessage ke tab DriveHub
+       (DriveHub juga mengirim ping berulang sampai menerima ack). */
+    if(window.opener){
+      try{window.opener.postMessage(
+        {type:"drivehub:ready",handoffId:id},DH_ORIGIN)}catch(e){}
+    }
+    setTimeout(function(){
+      if(!dhOpened[id]&&!dhAttempted[id]&&!dhDocByHandoff(id))
+        toast("File dari DriveHub belum diterima. Kembali ke DriveHub, lalu klik Buka di Wordly lagi.");
+    },15000);
+  });
+}
+
 /* ---------- init ---------- */
 if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)
   document.body.classList.add("dark");
@@ -12506,6 +13004,7 @@ if(!loadSaved()){
   var firstDoc=blankDocData("Dokumen1",STARTER);
   docs=[firstDoc];applyDoc(firstDoc);
 }
+driveHandoffInit();
 updateStatus();refreshNav();refreshComments();
 requestAnimationFrame(function(){
   var small=window.innerWidth<=760;
