@@ -73,7 +73,7 @@ select,input[type=text],input[type=number],textarea{font:inherit;color:var(--ink
 .title-right svg{width:16px;height:16px}
 
 /* ---------- Tab dokumen (multi-dokumen) ---------- */
-#docTabs{flex:0 0 28px;background:var(--titlebar);display:flex;align-items:flex-end;gap:3px;
+#docTabs{flex:0 0 28px;background:var(--titlebar);display:flex;align-items:flex-end;gap:3px;position:relative;z-index:55;
   padding:0 8px;overflow-x:auto;scrollbar-width:none}
 #docTabs::-webkit-scrollbar{display:none}
 .doc-tab{display:flex;align-items:center;background:rgba(255,255,255,.22);color:#eaf2fd;
@@ -91,7 +91,7 @@ select,input[type=text],input[type=number],textarea{font:inherit;color:var(--ink
 #docTabAdd:hover{background:rgba(255,255,255,.22)}
 
 /* ---------- Tabs ---------- */
-#tabs{flex:0 0 30px;background:var(--tabs-bg);display:flex;align-items:stretch;padding:0 6px;gap:2px;border-bottom:1px solid var(--line-soft);overflow-x:auto;scrollbar-width:none}
+#tabs{flex:0 0 30px;background:var(--tabs-bg);display:flex;align-items:stretch;padding:0 6px;gap:2px;border-bottom:1px solid var(--line-soft);overflow-x:auto;scrollbar-width:none;position:relative;z-index:55}
 #tabs::-webkit-scrollbar{display:none}
 #fileTab{background:var(--blue);color:#fff;padding:0 20px;font-size:13px;margin:0 6px 0 -6px}
 #fileTab:hover{background:var(--blue-dark)}
@@ -108,7 +108,7 @@ body.dark .tab.active::after{background:#8ab8f0}
 body.ribbon-collapsed #ribbonToggle svg{transform:rotate(180deg)}
 
 /* ---------- Ribbon ---------- */
-#ribbon{flex:0 0 auto;background:var(--ribbon-bg);border-bottom:1px solid var(--line);min-height:82px}
+#ribbon{flex:0 0 auto;background:var(--ribbon-bg);border-bottom:1px solid var(--line);min-height:82px;position:relative;z-index:54}
 body.ribbon-collapsed #ribbon{display:none}
 .ribbon-panel{display:none;align-items:stretch;padding:3px 7px 1px;gap:0;overflow-x:auto;scrollbar-width:thin}
 .ribbon-panel.active{display:flex}
@@ -229,7 +229,7 @@ body.dark .ribbon-panel[data-panel="home"] .styles-thumb{background:#a19f9d}
 .tp-lbl{font-size:12px;color:var(--ink-2);padding-top:6px;text-align:center}
 
 /* ---------- Ruler (interaktif: margin, indent, tab stop) ---------- */
-#rulerWrap{flex:0 0 20px;background:var(--canvas);display:flex;justify-content:center;overflow:hidden;position:relative}
+#rulerWrap{flex:0 0 20px;background:var(--canvas);display:flex;justify-content:center;overflow:hidden;position:relative;z-index:53}
 body.no-ruler #rulerWrap{display:none}
 #ruler{position:relative;height:20px;background:var(--menu-bg);border:1px solid var(--line-soft);border-top:0;flex:0 0 auto;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
 #ruler .ruler-static,#ruler .ruler-markers{position:absolute;inset:0}
@@ -268,15 +268,15 @@ body.ruler-dragging *{cursor:ew-resize!important}
 #editor .cb-tab{display:inline-block}
 
 /* ---------- Canvas & page ---------- */
-#work{flex:1;display:flex;min-height:0;position:relative}
-#canvas{flex:1;overflow:auto;padding:18px 18px 54px;scroll-behavior:smooth;cursor:text}
+#work{flex:1;display:flex;min-height:0;position:relative;z-index:0}
+#canvas{flex:1;overflow:auto;padding:18px 18px 54px;scroll-behavior:smooth;cursor:text;position:relative;z-index:0}
 #pageScaler{margin:0 auto;position:relative}
 #page{position:absolute;top:0;left:0;width:var(--page-w);min-height:var(--page-h);background:var(--page);color:var(--page-ink);
   box-shadow:0 2px 10px rgba(0,0,0,.22),0 0 0 1px rgba(0,0,0,.05);transform-origin:top left;
   padding:var(--m-top) var(--m-right) var(--m-bottom) var(--m-left);display:flex;flex-direction:column}
 #page.bordered{outline:1.5px solid #404040;outline-offset:-38px}
-#watermark{position:absolute;inset:0;display:none;place-items:center;pointer-events:none;overflow:hidden;z-index:0}
-#watermark span{font-size:92px;font-weight:700;color:rgba(120,120,120,.16);transform:rotate(-38deg);white-space:nowrap;letter-spacing:4px}
+#watermark{position:absolute;inset:0;display:none;place-items:center;pointer-events:none!important;overflow:hidden;contain:paint;z-index:0;user-select:none;-webkit-user-select:none}
+#watermark span{font-size:92px;font-weight:700;color:rgba(120,120,120,.16);transform:rotate(-38deg);white-space:nowrap;letter-spacing:4px;pointer-events:none!important;user-select:none;-webkit-user-select:none}
 #page.gridlines{background-image:linear-gradient(rgba(24,90,189,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(24,90,189,.09) 1px,transparent 1px);background-size:37.8px 37.8px}
 .hf{display:none;font-size:10.5pt;color:#595959;min-height:22px;outline:none;position:relative;z-index:1}
 #page.show-hf .hf{display:block}
@@ -428,7 +428,7 @@ body.dark .comment-card .who{color:#8ab8f0}
 .comment-card .quote{color:var(--ink-2);font-style:italic;margin:4px 0}
 
 /* ---------- Status bar ---------- */
-#statusbar{flex:0 0 24px;background:var(--status-bg);border-top:1px solid var(--line-soft);display:flex;align-items:center;gap:4px;padding:0 8px;font-size:11.5px;color:var(--ink-2);overflow:hidden;white-space:nowrap}
+#statusbar{position:relative;z-index:55;flex:0 0 24px;background:var(--status-bg);border-top:1px solid var(--line-soft);display:flex;align-items:center;gap:4px;padding:0 8px;font-size:11.5px;color:var(--ink-2);overflow:hidden;white-space:nowrap}
 #statusbar .st{padding:3px 7px;border-radius:3px}
 #statusbar button.st:hover{background:var(--hover);color:var(--ink)}
 #statusbar .spacer{flex:1}
@@ -664,13 +664,13 @@ body.immersive #exitImmersive{display:block}
 body.paginated #sheets{display:block}
 body.paginated #page{background:transparent!important;box-shadow:none;padding:0;display:flow-root}
 .cb-sheet{position:absolute;background:var(--page);color:var(--page-ink);
-  box-shadow:0 2px 10px rgba(0,0,0,.22),0 0 0 1px rgba(0,0,0,.05);overflow:hidden}
+  box-shadow:0 2px 10px rgba(0,0,0,.22),0 0 0 1px rgba(0,0,0,.05);overflow:hidden;pointer-events:none}
 body.draft-view .cb-sheet{box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 #page.bordered .cb-sheet{outline:1.5px solid #404040;outline-offset:-38px}
 #page.gridlines .cb-sheet{background-image:linear-gradient(rgba(24,90,189,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(24,90,189,.09) 1px,transparent 1px);background-size:37.8px 37.8px}
-.cb-sheet .cb-wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;overflow:hidden}
-.cb-sheet .cb-wm span{font-size:92px;font-weight:700;color:rgba(120,120,120,.16);transform:rotate(-38deg);white-space:nowrap;letter-spacing:4px}
-.cb-hf-clone{position:absolute;font-size:10.5pt;color:#595959;z-index:2;cursor:text;min-height:22px}
+.cb-sheet .cb-wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none!important;overflow:hidden;contain:paint;user-select:none;-webkit-user-select:none}
+.cb-sheet .cb-wm span{font-size:92px;font-weight:700;color:rgba(120,120,120,.16);transform:rotate(-38deg);white-space:nowrap;letter-spacing:4px;pointer-events:none!important;user-select:none;-webkit-user-select:none}
+.cb-hf-clone{position:absolute;font-size:10.5pt;color:#595959;z-index:2;cursor:text;min-height:22px;pointer-events:auto}
 .cb-hf-clone.cb-footer-clone{text-align:center}
 .cb-hf-clone .cb-field-clone{background:#eef3fb;border:1px solid #b9cdea;border-radius:3px;padding:0 4px;color:#124a96;font-variant-numeric:tabular-nums}
 body.paginated #watermark{display:none!important}
@@ -1432,7 +1432,7 @@ body.side-pages #canvas{scroll-behavior:auto}
       <div id="pageScaler">
         <div id="page">
           <div id="sheets" aria-hidden="true"></div>
-          <div id="watermark"><span id="watermarkText"></span></div>
+          <div id="watermark" aria-hidden="true"><span id="watermarkText"></span></div>
           <div id="header" class="hf" contenteditable="true" data-ph="Header — ketik di sini" aria-label="Header"></div>
           <div id="editor" contenteditable="true" spellcheck="true" lang="id" role="textbox" aria-multiline="true" aria-label="Dokumen — ketuk untuk mengetik"></div>
           <div id="footer" class="hf" contenteditable="true" data-ph="Footer — ketik di sini" aria-label="Footer"></div>
@@ -2116,6 +2116,24 @@ function cleanSpacerHTML(html){
     .replace(/<(?:div|span)[^>]*class="[^"]*cb-page-spacer[^"]*"[^>]*>(?:<\/span>|<\/div>)?/g,"");
 }
 function editorCleanHTML(){return cleanSpacerHTML(editor.innerHTML)}
+/* Watermark HANYA teks resmi menu Design > Watermark. Nilai lain dari
+   simpanan lama/rusak (termasuk potongan kode) dibuang, tidak ditampilkan.
+   Default dokumen baru/contoh: tanpa watermark. */
+function cleanWatermark(v){
+  v=String(v==null?"":v).trim().toUpperCase();
+  return ["DRAFT","RAHASIA","CONTOH","SEGERA"].indexOf(v)>=0?v:"";
+}
+function currentWatermark(){
+  var wm=$("#watermark");
+  if(!wm||wm.style.display!=="grid")return "";
+  return cleanWatermark($("#watermarkText").textContent);
+}
+function setWatermark(v){
+  v=cleanWatermark(v);
+  $("#watermarkText").textContent=v;
+  $("#watermark").style.display=v?"grid":"none";
+  return v;
+}
 
 /* ---------- toast ---------- */
 var toastTimer=null;
@@ -2330,7 +2348,7 @@ function snapshotCurrent(){
   d.bordered=page.classList.contains("bordered");
   /* Watermark hanya disimpan bila pengguna memasangnya sendiri lewat
      Design > Watermark (watermarkUserSet). Dokumen baru/contoh bersih. */
-  d.watermark=(d.watermarkUserSet&&$("#watermark").style.display==="grid")?$("#watermarkText").textContent:"";
+  d.watermark=d.watermarkUserSet?currentWatermark():"";
   if(!d.watermark)d.watermarkUserSet=false;
   d.spacing=editor.className;
   d.protectedDoc=state.protected;
@@ -2354,8 +2372,8 @@ function applyDoc(d){
   editor.style.columnCount=d.columns||"";
   page.style.background=d.pageColor||"";
   page.classList.toggle("bordered",!!d.bordered);
-  if(d.watermark&&d.watermarkUserSet){$("#watermarkText").textContent=d.watermark;$("#watermark").style.display="grid"}
-  else{d.watermark="";d.watermarkUserSet=false;$("#watermarkText").textContent="";$("#watermark").style.display="none"}
+  d.watermark=setWatermark(d.watermarkUserSet?d.watermark:"");
+  if(!d.watermark)d.watermarkUserSet=false;
   editor.className=d.spacing||"";
   state.protected=!!d.protectedDoc;
   var pb=$("#protectBtn");if(pb)pb.classList.toggle("on",state.protected);
@@ -2548,7 +2566,9 @@ function loadSaved(){
       /* Bersihkan watermark lama/bawaan yang tidak pernah dipilih pengguna
          lewat Design > Watermark, agar dokumen terbuka tanpa tanda air. */
       docs.concat(recentDocs).forEach(function(doc){
-        if(doc&&!doc.watermarkUserSet)doc.watermark=""});
+        if(!doc)return;
+        doc.watermark=doc.watermarkUserSet?cleanWatermark(doc.watermark):"";
+        if(!doc.watermark)doc.watermarkUserSet=false});
       docs.forEach(function(doc){doc.dirty=false;
         var m=/^doc(\d+)-/.exec(doc.id||"");if(m)docSeq=Math.max(docSeq,+m[1])});
       var target=null;
@@ -3865,13 +3885,9 @@ var ACTIONS={
     scheduleSave();applyZoom();
   },
   "watermark":function(el){
-    var wm=$("#watermark"),doc=activeDoc();
-    if(el.dataset.v){$("#watermarkText").textContent=el.dataset.v;wm.style.display="grid";
-      if(doc){doc.watermark=el.dataset.v;doc.watermarkUserSet=true}
-      toast("Tanda air “"+el.dataset.v+"” dipasang.")}
-    else{$("#watermarkText").textContent="";wm.style.display="none";
-      if(doc){doc.watermark="";doc.watermarkUserSet=false}
-      toast("Tanda air dihapus.")}
+    var doc=activeDoc(),v=setWatermark(el.dataset.v);
+    if(doc){doc.watermark=v;doc.watermarkUserSet=!!v}
+    toast(v?("Tanda air “"+v+"” dipasang."):"Tanda air dihapus.");
   },
   "page-borders":function(){page.classList.toggle("bordered");toast(page.classList.contains("bordered")?"Garis tepi halaman dipasang.":"Garis tepi halaman dihapus.")},
   /* Layout */
@@ -5337,7 +5353,7 @@ function buildDocxBlob(rootEl,headerRoot,footerRoot){
   }
   var bodyXml=blocksXml(rootEl);
   var headerXml=partBlocksXml(headerRoot);
-  var wmText=($("#watermark").style.display==="grid")?$("#watermarkText").textContent:"";
+  var wmText=currentWatermark();
   if(wmText){
     headerXml='<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr>'+
       '<w:color w:val="D9D9D9"/><w:sz w:val="96"/></w:rPr>'+
@@ -5769,10 +5785,11 @@ function printPageHTML(contentHtml,pageNum,totalPages){
     '<div class="print-hf print-footer" style="bottom:'+Math.max(14,m.b/2-12)+'px;left:'+m.l+'px;right:'+m.r+'px">'+
     (footerInner?'<div>'+fillFields(footerEl.innerHTML)+"</div>":"")+
     (printOpts.pageNumbers?'<div class="print-pagenum">'+pageNum+"</div>":"")+"</div>":"";
-  var wm=$("#watermark").style.display==="grid"&&$("#watermarkText").textContent?
+  var wmTxt=currentWatermark();
+  var wm=wmTxt?
     '<div style="position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none">'+
-    '<span style="font-size:92px;font-weight:700;color:rgba(120,120,120,.16);transform:rotate(-38deg);white-space:nowrap;letter-spacing:4px">'+
-    esc($("#watermarkText").textContent)+"</span></div>":"";
+    '<span style="font-size:92px;font-weight:700;color:rgba(120,120,120,.16);transform:rotate(-38deg);white-space:nowrap;letter-spacing:4px;pointer-events:none">'+
+    esc(wmTxt)+"</span></div>":"";
   var pageBg=page.style.background?("background:"+page.style.background+";"):"";
   var pageBorder=page.classList.contains("bordered")?
     '<div style="position:absolute;inset:38px;border:1.5px solid #404040;pointer-events:none"></div>':"";
@@ -11443,8 +11460,8 @@ function pgRenderSheets(){
   var wrap=$("#sheets");if(!wrap)return;
   if(!pgPaginated()){wrap.innerHTML="";pgSheetsFor="";return}
   var showHF=page.classList.contains("show-hf");
-  var wmText=$("#watermarkText").textContent;
-  var wmOn=$("#watermark").style.display==="grid"&&wmText;
+  var wmText=currentWatermark();
+  var wmOn=!!wmText;
   var key=[state.pageCount,state.pageFlow,state.pageW,state.pageH,
     state.margins.t,state.margins.b,state.margins.l,state.margins.r,
     showHF,page.style.background||"",wmOn?wmText:"",
