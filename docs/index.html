@@ -2307,7 +2307,7 @@ function blankDocData(title,html){
   return {id:newDocId(),title:title||"Dokumen1",html:html||"<p><br></p>",
     header:"",footer:"",showHF:false,zoom:1,margins:{t:96,b:96,l:96,r:96},
     pageW:794,pageH:1123,landscape:false,accent:"",docFont:"",headFont:"",
-    columns:"",pageColor:"",bordered:false,watermark:"",spacing:"",
+    columns:"",pageColor:"",bordered:false,watermark:"",watermarkUserSet:false,spacing:"",
     dirty:false,pristine:true,protectedDoc:false,savedAt:null};
 }
 function activeDoc(){
@@ -2328,7 +2328,10 @@ function snapshotCurrent(){
   d.columns=editor.style.columnCount||"";
   d.pageColor=page.style.background||"";
   d.bordered=page.classList.contains("bordered");
-  d.watermark=$("#watermark").style.display==="grid"?$("#watermarkText").textContent:"";
+  /* Watermark hanya disimpan bila pengguna memasangnya sendiri lewat
+     Design > Watermark (watermarkUserSet). Dokumen baru/contoh bersih. */
+  d.watermark=(d.watermarkUserSet&&$("#watermark").style.display==="grid")?$("#watermarkText").textContent:"";
+  if(!d.watermark)d.watermarkUserSet=false;
   d.spacing=editor.className;
   d.protectedDoc=state.protected;
   return d;
@@ -2351,8 +2354,8 @@ function applyDoc(d){
   editor.style.columnCount=d.columns||"";
   page.style.background=d.pageColor||"";
   page.classList.toggle("bordered",!!d.bordered);
-  if(d.watermark){$("#watermarkText").textContent=d.watermark;$("#watermark").style.display="grid"}
-  else{$("#watermarkText").textContent="";$("#watermark").style.display="none"}
+  if(d.watermark&&d.watermarkUserSet){$("#watermarkText").textContent=d.watermark;$("#watermark").style.display="grid"}
+  else{d.watermark="";d.watermarkUserSet=false;$("#watermarkText").textContent="";$("#watermark").style.display="none"}
   editor.className=d.spacing||"";
   state.protected=!!d.protectedDoc;
   var pb=$("#protectBtn");if(pb)pb.classList.toggle("on",state.protected);
@@ -2542,6 +2545,10 @@ function loadSaved(){
     var d=JSON.parse(raw);if(!d)return false;
     if(d.v===2&&Array.isArray(d.docs)&&d.docs.length){
       docs=d.docs;recentDocs=Array.isArray(d.recent)?d.recent:[];
+      /* Bersihkan watermark lama/bawaan yang tidak pernah dipilih pengguna
+         lewat Design > Watermark, agar dokumen terbuka tanpa tanda air. */
+      docs.concat(recentDocs).forEach(function(doc){
+        if(doc&&!doc.watermarkUserSet)doc.watermark=""});
       docs.forEach(function(doc){doc.dirty=false;
         var m=/^doc(\d+)-/.exec(doc.id||"");if(m)docSeq=Math.max(docSeq,+m[1])});
       var target=null;
@@ -2561,7 +2568,9 @@ function loadSaved(){
       migrated.landscape=!!d.landscape;migrated.accent=d.accent||"";
       migrated.docFont=d.docFont||"";migrated.headFont=d.headFont||"";
       migrated.columns=d.columns||"";migrated.pageColor=d.pageColor||"";
-      migrated.bordered=!!d.bordered;migrated.watermark=d.watermark||"";
+      migrated.bordered=!!d.bordered;
+      /* Format lama tidak mencatat pilihan pengguna: jangan bawa watermark-nya. */
+      migrated.watermark="";migrated.watermarkUserSet=false;
       migrated.spacing=d.spacing||"";migrated.pristine=false;
       docs=[migrated];applyDoc(migrated);
       return true;
@@ -3402,7 +3411,7 @@ function docHTML(full){
     (footerEl.innerHTML?'<div style="color:#595959;font-size:10.5pt;text-align:center">'+footerEl.innerHTML+"</div>":"");
   if(!full)return body;
   return '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'+esc(docTitle.value)+
-    "</title><style>"+css+"</style><link rel="icon" href="icon.svg"><meta name="theme-color" content="#2563eb"></head><body>"+body+"<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{r.update();r.addEventListener('updatefound',()=>{const w=r.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){const d=document.createElement('div');d.style.cssText='position:fixed;right:16px;bottom:16px;z-index:99999;background:#1f2937;color:#fff;padding:12px 14px;border-radius:10px;font:14px system-ui;box-shadow:0 8px 24px rgba(0,0,0,.25)';d.innerHTML='Versi baru Wordly tersedia. <button style="margin-left:8px">Muat ulang</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}})})})}</script></body></html>";
+    "</title><style>"+css+"</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#2563eb"></head><body>"+body+"<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{r.update();r.addEventListener('updatefound',()=>{const w=r.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){const d=document.createElement('div');d.style.cssText='position:fixed;right:16px;bottom:16px;z-index:99999;background:#1f2937;color:#fff;padding:12px 14px;border-radius:10px;font:14px system-ui;box-shadow:0 8px 24px rgba(0,0,0,.25)';d.innerHTML='Versi baru Wordly tersedia. <button style="margin-left:8px">Muat ulang</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}})})})}</script></body></html>";
 }
 function downloadDoc(kind){
   if(kind==="docx"){downloadDocx();return}
@@ -3856,9 +3865,13 @@ var ACTIONS={
     scheduleSave();applyZoom();
   },
   "watermark":function(el){
-    var wm=$("#watermark");
-    if(el.dataset.v){$("#watermarkText").textContent=el.dataset.v;wm.style.display="grid";toast("Tanda air “"+el.dataset.v+"” dipasang.")}
-    else{wm.style.display="none";toast("Tanda air dihapus.")}
+    var wm=$("#watermark"),doc=activeDoc();
+    if(el.dataset.v){$("#watermarkText").textContent=el.dataset.v;wm.style.display="grid";
+      if(doc){doc.watermark=el.dataset.v;doc.watermarkUserSet=true}
+      toast("Tanda air “"+el.dataset.v+"” dipasang.")}
+    else{$("#watermarkText").textContent="";wm.style.display="none";
+      if(doc){doc.watermark="";doc.watermarkUserSet=false}
+      toast("Tanda air dihapus.")}
   },
   "page-borders":function(){page.classList.toggle("bordered");toast(page.classList.contains("bordered")?"Garis tepi halaman dipasang.":"Garis tepi halaman dihapus.")},
   /* Layout */
