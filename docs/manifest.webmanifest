@@ -1,7 +1,7 @@
 {
   "name": "Wordly",
   "short_name": "Wordly",
-  "id": "./",
+  "id": "./wordly-app",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
