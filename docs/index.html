@@ -3402,7 +3402,7 @@ function docHTML(full){
     (footerEl.innerHTML?'<div style="color:#595959;font-size:10.5pt;text-align:center">'+footerEl.innerHTML+"</div>":"");
   if(!full)return body;
   return '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'+esc(docTitle.value)+
-    "</title><style>"+css+"</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#2563eb"></head><body>"+body+"<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>r.update())}</script></body></html>";
+    "</title><style>"+css+"</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#2563eb"></head><body>"+body+"<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{r.update();r.addEventListener('updatefound',()=>{const w=r.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){const d=document.createElement('div');d.style.cssText='position:fixed;right:16px;bottom:16px;z-index:99999;background:#1f2937;color:#fff;padding:12px 14px;border-radius:10px;font:14px system-ui;box-shadow:0 8px 24px rgba(0,0,0,.25)';d.innerHTML='Versi baru Wordly tersedia. <button style="margin-left:8px">Muat ulang</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}})})})}</script></body></html>";
 }
 function downloadDoc(kind){
   if(kind==="docx"){downloadDocx();return}
@@ -12089,5 +12089,5 @@ requestAnimationFrame(function(){
 });
 })();
 </script>
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>r.update())}</script></body>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{r.update();r.addEventListener('updatefound',()=>{const w=r.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){const d=document.createElement('div');d.style.cssText='position:fixed;right:16px;bottom:16px;z-index:99999;background:#1f2937;color:#fff;padding:12px 14px;border-radius:10px;font:14px system-ui;box-shadow:0 8px 24px rgba(0,0,0,.25)';d.innerHTML='Versi baru Wordly tersedia. <button style="margin-left:8px">Muat ulang</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}})})})}</script></body>
 </html>
