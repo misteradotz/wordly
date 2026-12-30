@@ -11,7 +11,7 @@
 <meta name="application-name" content="Wordly">
 <meta name="description" content="Wordly — pengolah kata ringan">
 
-<rect width='64' height='64' rx='14' fill='%23185abd'/><path d='M44 0h6a14 14 0 0 1 14 14v6z' fill='%237fb3ec' opacity='.55'/><text x='32' y='45' font-family='Segoe UI,Arial,sans-serif' font-size='34' font-weight='800' fill='white' text-anchor='middle'>W</text></svg>">
+
 
 <title>Wordly</title>
 <style>
@@ -12166,5 +12166,5 @@ requestAnimationFrame(function(){
 });
 })();
 </script>
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{r.update();r.addEventListener('updatefound',()=>{const w=r.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){const d=document.createElement('div');d.style.cssText='position:fixed;right:16px;bottom:16px;z-index:99999;background:#1f2937;color:#fff;padding:12px 14px;border-radius:10px;font:14px system-ui;box-shadow:0 8px 24px rgba(0,0,0,.25)';d.innerHTML='Versi baru Wordly tersedia. <button style="margin-left:8px">Muat ulang</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}})})})}</script></body>
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script></body>
 </html>
